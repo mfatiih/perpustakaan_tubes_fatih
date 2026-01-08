@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Perpustakaan Fatih</title>
+    <link rel="stylesheet" href="style.css">
+    <!-- Icon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="#" class="navbar-brand">
+            <i class="fas fa-book-reader"></i> Perpustakaan Fatih
+        </a>
+        <div class="navbar-nav">
+            <a href="profile.html" class="nav-link"><i class="fas fa-user"></i> Profil Saya</a>
+            <button onclick="logout()" class="btn btn-outline btn-sm"><i class="fas fa-sign-out-alt"></i>
+                Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Header Section -->
+        <div class="page-header">
+            <div class="welcome-text">
+                <h2 id="welcome-msg">Selamat Datang!</h2>
+                <p>Temukan dan pinjam buku favoritmu.</p>
+            </div>
+            <button onclick="openCart()" class="btn btn-secondary">
+                <i class="fas fa-shopping-cart"></i> Keranjang (<span id="cart-count">0</span>)
+            </button>
+        </div>
+
+
+
+        <!-- Book List Section -->
+        <div class="card">
+            <div
+                style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+                <h3><i class="fas fa-list"></i> Koleksi Buku</h3>
+
+                <div style="display: flex; gap: 0.5rem; flex-grow: 1; justify-content: flex-end;">
+                    <select id="filter-tahun" onchange="loadBuku()" style="max-width: 150px;">
+                        <option value="all">Semua Tahun</option>
+                    </select>
+                    <input type="text" id="search" oninput="loadBuku()" placeholder="Cari judul atau penulis..."
+                        style="max-width: 300px;">
+                </div>
+            </div>
+
+            <div id="daftar-buku" class="book-grid">
+                <!-- Book Cards will be injected here -->
+                <p style="grid-column: 1/-1; text-align: center;">Memuat data...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- CART MODAL -->
+    <div id="cart-modal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); z-index: 2000; justify-content:center; align-items:center;">
+        <div class="card" style="width:90%; max-width:500px; margin: 0; animation: slideIn 0.3s;">
+            <h3 style="margin-bottom: 1rem;">Keranjang Peminjaman</h3>
+            <ul id="cart-list" style="list-style:none; padding:0; margin-bottom: 1.5rem;"></ul>
+            <div style="text-align:right; display: flex; gap: 0.5rem; justify-content: flex-end;">
+                <button onclick="closeCart()" class="btn btn-outline">Tutup</button>
+                <button onclick="checkout()" class="btn btn-success"
+                    style="background-color: var(--success-color); color: white;">Pinjam Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- AUTH CHECK ---
+        const token = localStorage.getItem('token');
+        const username = localStorage.getItem('username');
+
+        if (!token) {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('welcome-msg').innerText = "Halo, " + username + "!";
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            localStorage.removeItem('username');
+            window.location.href = 'login.html';
+        }
+
+        const API_URL = 'http://localhost:8083/api.php';
+
+        // Cart Logic
+        let cart = JSON.parse(localStorage.getItem('cart')) || [];
+        updateCartCount();
+
+        function addToCart(id, judul) {
+            if (cart.find(item => item.id === id)) {
+                alert("Buku ini sudah ada di keranjang!");
+                return;
+            }
+            cart.push({ id, judul });
+            saveCart();
+            updateCartCount();
+        }
+
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            saveCart();
+            updateCartCount();
+            openCart(); // Refresh modal content
+        }
+
+        function saveCart() {
+            localStorage.setItem('cart', JSON.stringify(cart));
+        }
+
+        function updateCartCount() {
+            document.getElementById('cart-count').innerText = cart.length;
+        }
+
+        function openCart() {
+            const modal = document.getElementById('cart-modal');
+            const list = document.getElementById('cart-list');
+            list.innerHTML = '';
+
+            if (cart.length === 0) {
+                list.innerHTML = '<li style="text-align:center; color:#666;">Keranjang kosong.</li>';
+            } else {
+                cart.forEach((item, index) => {
+                    list.innerHTML += `
+                        <li style="display:flex; justify-content:space-between; padding: 10px; border-bottom: 1px solid #eee;">
+                            <span>${item.judul}</span>
+                            <button onclick="removeFromCart(${index})" style="color:red; border:none; background:none; cursor:pointer;"><i class="fas fa-trash"></i></button>
+                        </li>
+                    `;
+                });
+            }
+            modal.style.display = 'flex';
+        }
+
+        function closeCart() {
+            document.getElementById('cart-modal').style.display = 'none';
+        }
+
+        async function checkout() {
+            if (cart.length === 0) return;
+
+            const bookIds = cart.map(item => item.id);
+            const userId = localStorage.getItem('token'); // Use token as user_id for simplicity
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'borrow',
+                        user_id: userId,
+                        book_ids: bookIds
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    alert(result.message);
+                    cart = [];
+                    saveCart();
+                    updateCartCount();
+                    closeCart();
+                    loadBuku(); // Refresh stock
+                } else {
+                    alert('Gagal: ' + result.message);
+                }
+
+            } catch (e) {
+                alert('Terjadi kesalahan saat checkout.');
+            }
+        }
+
+
+
+        async function loadYears() {
+            try {
+                const response = await fetch(`${API_URL}?action=get_years`);
+                const years = await response.json();
+
+                const select = document.getElementById('filter-tahun');
+                const currentVal = select.value;
+
+                select.innerHTML = '<option value="all">Semua Tahun</option>';
+
+                if (Array.isArray(years)) {
+                    years.forEach(y => {
+                        const opt = document.createElement('option');
+                        opt.value = y;
+                        opt.innerText = y;
+                        select.appendChild(opt);
+                    });
+                }
+
+                select.value = currentVal;
+            } catch (e) {
+                console.error("Gagal memuat tahun", e);
+            }
+        }
+
+        async function loadBuku() {
+            try {
+                const year = document.getElementById('filter-tahun').value;
+                const search = document.getElementById('search').value;
+
+                let url = API_URL + '?action=get_books';
+
+                if (year && year !== 'all') {
+                    url += `&year=${year}`;
+                }
+                if (search) {
+                    url += `&search=${encodeURIComponent(search)}`;
+                }
+
+                const response = await fetch(url);
+                const buku = await response.json();
+
+                let html = '';
+                if (buku.length === 0) {
+                    html = '<p style="grid-column: 1/-1; text-align:center; color:#888;">Tidak ada buku ditemukan.</p>';
+                } else {
+                    buku.forEach(b => {
+                        const stok = parseInt(b.stok);
+                        let stokClass = stok > 0 ? '' : 'out-of-stock';
+                        let stokText = stok > 0 ? `Stok: ${stok}` : 'Stok Habis';
+
+                        let btnPinjam = '';
+                        if (stok > 0) {
+                            btnPinjam = `<button class="btn btn-sm btn-primary" onclick="addToCart('${b.id}', '${b.judul}')"><i class="fas fa-plus"></i> Pinjam</button>`;
+                        } else {
+                            btnPinjam = `<button class="btn btn-sm btn-secondary" style="background:#ccc; cursor:not-allowed;" disabled>Habis</button>`;
+                        }
+
+                        html += `
+                        <div class="book-card">
+                            <div>
+                                <div class="book-title">${b.judul}</div>
+                                <div class="book-meta"><i class="fas fa-user-edit"></i> ${b.penulis} &bull; <i class="fas fa-calendar"></i> ${b.tahun}</div>
+                                <div class="book-stock ${stokClass}">${stokText}</div>
+                            </div>
+                            <div class="book-actions">
+                                ${btnPinjam}
+                            </div>
+                        </div>`;
+                    });
+                }
+                document.getElementById('daftar-buku').innerHTML = html;
+            } catch (e) {
+                console.error(e);
+                document.getElementById('daftar-buku').innerHTML = "<p style='grid-column: 1/-1; text-align:center; color:red;'>Gagal memuat data.</p>";
+            }
+        }
+
+        // Init
+        loadYears();
+        loadBuku();
+        updateCartCount();
+    </script>
+</body>
+
+</html>

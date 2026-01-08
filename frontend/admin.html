@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Perpustakaan Fatih</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin: 10px 0;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="navbar">
+        <a href="#" class="navbar-brand">
+            <i class="fas fa-book-reader"></i> Admin Panel
+        </a>
+        <div class="navbar-nav">
+            <button onclick="logout()" class="btn btn-outline btn-sm"><i class="fas fa-sign-out-alt"></i>
+                Logout</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <div class="page-header">
+            <div class="welcome-text">
+                <h2>Dashboard Admin</h2>
+                <p>Kelola data perpustakaan.</p>
+            </div>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <i class="fas fa-book fa-2x" style="color:#007bff;"></i>
+                <div class="stat-number" id="count-books">-</div>
+                <div class="stat-label">Total Judul Buku</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-layer-group fa-2x" style="color:#28a745;"></i>
+                <div class="stat-number" id="count-stock">-</div>
+                <div class="stat-label">Buku Tersedia</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-file-export fa-2x" style="color:#ffc107;"></i>
+                <div class="stat-number" id="count-borrowed">-</div>
+                <div class="stat-label">Buku Dipinjam</div>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-users fa-2x" style="color:#17a2b8;"></i>
+                <div class="stat-number" id="count-members">-</div>
+                <div class="stat-label">Anggota</div>
+            </div>
+        </div>
+
+        <!-- TABS BUTTONS -->
+        <div style="margin-bottom: 1.5rem; border-bottom: 2px solid #eee;">
+            <button onclick="showTab('books')" class="btn btn-outline tab-btn active-tab" id="btn-tab-books">Kelola
+                Buku</button>
+            <button onclick="showTab('users')" class="btn btn-outline tab-btn" id="btn-tab-users">Kelola
+                Anggota</button>
+            <button onclick="showTab('loans')" class="btn btn-outline tab-btn" id="btn-tab-loans">Data
+                Peminjaman</button>
+        </div>
+
+        <!-- TAB CONTENT: BUKU -->
+        <div id="tab-books" class="tab-content" style="display:block;">
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <h3>Daftar Buku</h3>
+                    <button onclick="openAddBookModal()" class="btn btn-primary"><i class="fas fa-plus"></i> Tambah
+                        Buku</button>
+                </div>
+                <div style="margin-top:1rem; overflow-x:auto;">
+                    <table id="books-table" style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr style="background:#f8f9fa; border-bottom:2px solid #ddd;">
+                                <th style="padding:10px; text-align:left;">Judul</th>
+                                <th style="padding:10px; text-align:left;">Penulis</th>
+                                <th style="padding:10px; text-align:center;">Tahun</th>
+                                <th style="padding:10px; text-align:center;">Stok</th>
+                                <th style="padding:10px; text-align:center;">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="books-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: MEMBERS -->
+        <div id="tab-users" class="tab-content" style="display:none;">
+            <div class="card">
+                <h3>Daftar Anggota</h3>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr style="background:#f8f9fa; border-bottom:2px solid #ddd;">
+                                <th style="padding:10px; text-align:left;">ID</th>
+                                <th style="padding:10px; text-align:left;">Username</th>
+                                <th style="padding:10px; text-align:left;">Role</th>
+                                <th style="padding:10px; text-align:left;">Bergabung</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB CONTENT: LOANS -->
+        <div id="tab-loans" class="tab-content" style="display:none;">
+            <div class="card">
+                <h3>Riwayat Peminjaman</h3>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%; border-collapse:collapse;">
+                        <thead>
+                            <tr style="background:#f8f9fa; border-bottom:2px solid #ddd;">
+                                <th style="padding:10px; text-align:left;">Peminjam</th>
+                                <th style="padding:10px; text-align:left;">Buku</th>
+                                <th style="padding:10px; text-align:left;">Tgl Pinjam</th>
+                                <th style="padding:10px; text-align:left;">Tgl Kembali</th>
+                                <th style="padding:10px; text-align:center;">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="loans-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL ADD/EDIT BOOK -->
+    <div id="book-modal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center;">
+        <div class="card" style="width:90%; max-width:400px; margin:0; animation: slideIn 0.3s;">
+            <h3 id="modal-title" style="margin-bottom:1rem;">Tambah Buku</h3>
+            <input type="hidden" id="book-id">
+            <div class="form-group"><input type="text" id="judul" placeholder="Judul Buku"></div>
+            <div class="form-group"><input type="text" id="penulis" placeholder="Penulis"></div>
+            <div class="form-group"><input type="number" id="tahun" placeholder="Tahun Terbit"></div>
+            <div class="form-group"><input type="number" id="stok" placeholder="Jumlah Stok"></div>
+
+            <div style="text-align:right; margin-top:1.5rem; display:flex; gap:0.5rem; justify-content:flex-end;">
+                <button onclick="closeBookModal()" class="btn btn-outline">Batal</button>
+                <button onclick="saveBook()" class="btn btn-primary">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8083/api.php';
+        const role = localStorage.getItem('role');
+
+        // Security Check
+        if (role !== 'admin') {
+            alert("Akses ditolak. Halaman ini khusus Admin.");
+            window.location.href = 'index.html';
+        }
+
+        function logout() {
+            localStorage.clear();
+            window.location.href = 'login.html';
+        }
+
+        function showTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.style.display = 'none');
+            document.getElementById('tab-' + tabName).style.display = 'block';
+
+            // Highlight button
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.style.background = 'transparent');
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.style.color = 'var(--primary-color)');
+
+            const activeBtn = document.getElementById('btn-tab-' + tabName);
+            activeBtn.style.background = 'var(--primary-color)';
+            activeBtn.style.color = 'white';
+
+            if (tabName === 'users') loadUsers();
+            if (tabName === 'loans') loadLoans();
+        }
+
+        // --- LOAD DATA ---
+        async function loadDashboard() {
+            // Stats
+            try {
+                const res = await fetch(API_URL + '?action=get_dashboard_stats');
+                const data = await res.json();
+                document.getElementById('count-books').innerText = data.total_books;
+                document.getElementById('count-borrowed').innerText = data.borrowed_books;
+                document.getElementById('count-stock').innerText = data.available_stock;
+                document.getElementById('count-members').innerText = data.total_members;
+            } catch (e) { console.error(e); }
+
+            loadBooks();
+        }
+
+        async function loadBooks() {
+            try {
+                const res = await fetch(API_URL + '?action=get_books');
+                const books = await res.json();
+                let html = '';
+                books.forEach(b => {
+                    html += `
+                        <tr style="border-bottom:1px solid #eee;">
+                            <td style="padding:10px;">${b.judul}</td>
+                            <td style="padding:10px;">${b.penulis}</td>
+                            <td style="padding:10px; text-align:center;">${b.tahun}</td>
+                            <td style="padding:10px; text-align:center;">${b.stok}</td>
+                            <td style="padding:10px; text-align:center;">
+                                <button onclick="editBook('${b.id}', '${b.judul}', '${b.penulis}', '${b.tahun}', '${b.stok}')" class="btn btn-sm btn-secondary"><i class="fas fa-edit"></i></button>
+                                <button onclick="deleteBook('${b.id}')" class="btn btn-sm btn-danger"><i class="fas fa-trash"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                document.getElementById('books-tbody').innerHTML = html;
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadUsers() {
+            try {
+                const res = await fetch(API_URL + '?action=get_users');
+                const users = await res.json();
+                let html = '';
+                users.forEach(u => {
+                    html += `
+                        <tr style="border-bottom:1px solid #eee;">
+                            <td style="padding:10px;">${u.id}</td>
+                            <td style="padding:10px;">${u.username}</td>
+                            <td style="padding:10px;"><span style="background:${u.role === 'admin' ? '#cce5ff' : '#e2e3e5'}; padding:2px 6px; border-radius:4px; font-size:0.8rem;">${u.role}</span></td>
+                            <td style="padding:10px;">${u.created_at}</td>
+                        </tr>
+                    `;
+                });
+                document.getElementById('users-tbody').innerHTML = html;
+            } catch (e) { console.error(e); }
+        }
+
+        async function loadLoans() {
+            try {
+                const res = await fetch(API_URL + '?action=get_all_borrowings');
+                const loans = await res.json();
+                let html = '';
+                loans.forEach(l => {
+                    let statusColor = l.status === 'borrowed' ? 'orange' : 'green';
+                    let statusText = l.status === 'borrowed' ? 'Dipinjam' : 'Kembali';
+                    html += `
+                        <tr style="border-bottom:1px solid #eee;">
+                            <td style="padding:10px;">${l.username}</td>
+                            <td style="padding:10px;">${l.judul}</td>
+                            <td style="padding:10px;">${l.borrow_date}</td>
+                            <td style="padding:10px;">${l.return_date || '-'}</td>
+                            <td style="padding:10px; text-align:center; color:${statusColor}; font-weight:bold;">${statusText}</td>
+                        </tr>
+                    `;
+                });
+                document.getElementById('loans-tbody').innerHTML = html;
+            } catch (e) { console.error(e); }
+        }
+
+        // --- ACTIONS ---
+        function openAddBookModal() {
+            document.getElementById('modal-title').innerText = "Tambah Buku";
+            document.getElementById('book-id').value = "";
+            document.getElementById('judul').value = "";
+            document.getElementById('penulis').value = "";
+            document.getElementById('tahun').value = "";
+            document.getElementById('stok').value = "1";
+            document.getElementById('book-modal').style.display = 'flex';
+        }
+
+        function editBook(id, judul, penulis, tahun, stok) {
+            document.getElementById('modal-title').innerText = "Edit Buku";
+            document.getElementById('book-id').value = id;
+            document.getElementById('judul').value = judul;
+            document.getElementById('penulis').value = penulis;
+            document.getElementById('tahun').value = tahun;
+            document.getElementById('stok').value = stok;
+            document.getElementById('book-modal').style.display = 'flex';
+        }
+
+        function closeBookModal() {
+            document.getElementById('book-modal').style.display = 'none';
+        }
+
+        async function saveBook() {
+            const id = document.getElementById('book-id').value;
+            const judul = document.getElementById('judul').value;
+            const penulis = document.getElementById('penulis').value;
+            const tahun = document.getElementById('tahun').value;
+            const stok = document.getElementById('stok').value;
+
+            if (!judul || !stok) return alert("Data tidak lengkap!");
+
+            const endpoint = API_URL;
+            const payload = {
+                action: id ? 'edit_book' : 'add_book_implici_check_method_in_api', // Api Logic is separate by method
+                // Wait, our API uses METHOD POST to differentiate Add vs Edit usually but here I made action param for Edit.
+                // For Add it was checking `isset($input['judul'])` without action name. I should fix API to be cleaner or just verify method.
+                // Let's stick to consistent JSON payload.
+                // My API add logic: if (method==POST and isset(judul)) -> Add. 
+                // My API edit logic: if (method==POST and action==edit_book) -> Edit.
+                // So I need to be careful. If I send 'action'='edit_book', it triggers edit.
+                // If I send NO action, but have judul, it triggers ADD. 
+
+                judul, penulis, tahun, stok
+            };
+
+            if (id) {
+                payload.action = 'edit_book';
+                payload.id = id;
+            }
+            // For ADD, we don't send action, just fields.
+
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const result = await res.json();
+                alert(result.message);
+                if (result.status === 'success') {
+                    closeBookModal();
+                    loadBooks(); // refresh list
+                    loadDashboard(); // refresh stats
+                }
+            } catch (e) { console.error(e); }
+        }
+
+        async function deleteBook(id) {
+            if (!confirm("Hapus buku ini secara permanen?")) return;
+            try {
+                const res = await fetch(API_URL, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id })
+                });
+                const result = await res.json();
+                alert(result.message);
+                loadBooks();
+                loadDashboard();
+            } catch (e) { console.error(e); }
+        }
+
+        // INIT
+        showTab('books'); // Set default tab style
+        loadDashboard();
+    </script>
+</body>
+
+</html>

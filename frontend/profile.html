@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profil - Perpustakaan Fatih</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+
+    <!-- Navbar -->
+    <nav class="navbar">
+        <a href="index.html" class="navbar-brand">
+            <i class="fas fa-book-reader"></i> Perpustakaan Fatih
+        </a>
+        <div class="navbar-nav">
+            <a href="index.html" class="nav-link"><i class="fas fa-home"></i> Kembali ke Home</a>
+        </div>
+    </nav>
+
+    <div class="container">
+
+        <div class="page-header">
+            <div class="welcome-text">
+                <h2>Profil Pengguna</h2>
+                <p>Kelola akun dan riwayat peminjaman.</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:1rem;">
+                <div>
+                    <div style="font-size:3rem; color:var(--text-muted); margin-bottom:1rem;"><i
+                            class="fas fa-user-circle"></i></div>
+                    <div class="form-group">
+                        <label>Username</label>
+                        <div style="font-size:1.2rem; font-weight:600;" id="username">Loading...</div>
+                    </div>
+                    <div class="form-group">
+                        <label>ID Anggota</label>
+                        <div style="font-size:1.2rem; font-family:monospace;" id="user-id">Loading...</div>
+                    </div>
+                </div>
+                <button onclick="openEditProfile()" class="btn btn-secondary"><i class="fas fa-edit"></i> Edit
+                    Profil</button>
+            </div>
+        </div>
+
+        <div class="card">
+            <h3><i class="fas fa-history"></i> Riwayat Peminjaman</h3>
+            <div style="overflow-x: auto;">
+                <table id="history-table">
+                    <thead>
+                        <tr>
+                            <th>Judul Buku</th>
+                            <th>Penulis</th>
+                            <th>Tanggal Pinjam</th>
+                            <th>Status</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td colspan="5">Memuat riwayat...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- EDIT PROFILE MODAL -->
+    <div id="edit-modal"
+        style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.5); justify-content:center; align-items:center;">
+        <div class="card" style="width:90%; max-width:400px; margin:0; animation: slideIn 0.3s;">
+            <h3 style="margin-bottom:1rem;">Edit Profil</h3>
+
+            <div class="form-group">
+                <label>Username Baru</label>
+                <input type="text" id="edit-username">
+            </div>
+
+            <div class="form-group">
+                <label>Password Baru (Opsional)</label>
+                <input type="password" id="edit-password" placeholder="Isi jika ingin mengganti">
+            </div>
+
+            <div style="text-align:right; margin-top:1.5rem; display:flex; gap:0.5rem; justify-content:flex-end;">
+                <button onclick="closeEditProfile()" class="btn btn-outline">Batal</button>
+                <button onclick="saveProfile()" class="btn btn-primary">Simpan</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const token = localStorage.getItem('token');
+        const username = localStorage.getItem('username');
+
+        if (!token) {
+            window.location.href = 'login.html';
+        } else {
+            document.getElementById('username').innerText = username;
+            document.getElementById('user-id').innerText = token;
+            loadHistory();
+        }
+
+        function openEditProfile() {
+            document.getElementById('edit-username').value = localStorage.getItem('username');
+            document.getElementById('edit-password').value = '';
+            document.getElementById('edit-modal').style.display = 'flex';
+        }
+
+        function closeEditProfile() {
+            document.getElementById('edit-modal').style.display = 'none';
+        }
+
+        async function saveProfile() {
+            const newUsername = document.getElementById('edit-username').value;
+            const newPassword = document.getElementById('edit-password').value;
+
+            if (!newUsername) {
+                alert("Username tidak boleh kosong!");
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:8083/api.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'update_profile',
+                        user_id: token,
+                        username: newUsername,
+                        password: newPassword
+                    })
+                });
+
+                const result = await response.json();
+                alert(result.message);
+
+                if (result.status === 'success') {
+                    localStorage.setItem('username', result.new_username);
+                    document.getElementById('username').innerText = result.new_username;
+                    closeEditProfile();
+                }
+            } catch (e) {
+                alert("Gagal menghubungi server.");
+            }
+        }
+
+        async function loadHistory() {
+            try {
+                const response = await fetch(`http://localhost:8083/api.php?action=history&user_id=${token}`);
+                const history = await response.json();
+
+                const tbody = document.querySelector('#history-table tbody');
+                tbody.innerHTML = '';
+
+                if (history.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#888;">Belum ada riwayat peminjaman.</td></tr>';
+                } else {
+                    history.forEach(item => {
+                        const statusClass = item.status === 'borrowed' ? 'status-borrowed' : 'status-returned';
+                        const statusLabel = item.status === 'borrowed' ? 'Sedang Dipinjam' : 'Dikembalikan';
+
+                        let actionBtn = '-';
+                        if (item.status === 'borrowed') {
+                            actionBtn = `<button onclick="returnBook('${item.id}')" class="btn btn-sm btn-danger">Kembalikan</button>`;
+                        }
+
+                        tbody.innerHTML += `
+                            <tr>
+                                <td>${item.judul}</td>
+                                <td>${item.penulis}</td>
+                                <td>${item.borrow_date}</td>
+                                <td class="${statusClass}">${statusLabel}</td>
+                                <td>${actionBtn}</td>
+                            </tr>
+                        `;
+                    });
+                }
+            } catch (e) {
+                console.error(e);
+                document.querySelector('#history-table tbody').innerHTML = '<tr><td colspan="5" style="color:red;">Gagal memuat data.</td></tr>';
+            }
+        }
+
+        async function returnBook(borrowingId) {
+            if (!confirm("Apakah Anda yakin ingin mengembalikan buku ini?")) return;
+
+            try {
+                const response = await fetch('http://localhost:8083/api.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'return_book',
+                        borrowing_id: borrowingId
+                    })
+                });
+
+                const result = await response.json();
+                alert(result.message);
+
+                if (result.status === 'success') {
+                    loadHistory(); // Refresh table
+                }
+            } catch (e) {
+                alert("Gagal memproses pengembalian.");
+            }
+        }
+    </script>
+</body>
+
+</html>

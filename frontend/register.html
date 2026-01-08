@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Daftar - Perpustakaan Fatih</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1><i class="fas fa-user-plus"></i></h1>
+                <h2>Buat Akun</h2>
+                <p>Bergabunglah dengan perpustakaan kami</p>
+            </div>
+
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" id="username" placeholder="Pilih username">
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Buat password">
+            </div>
+
+            <div class="form-group">
+                <label>Daftar Sebagai</label>
+                <select id="role-select"
+                    style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:4px;">
+                    <option value="member">Anggota Perpustakaan</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+
+            <button onclick="register()" class="btn btn-secondary" style="width:100%;">Daftar Sekarang</button>
+
+            <div style="text-align:center; margin-top:1.5rem;">
+                <p>Sudah punya akun? <a href="login.html" style="color:var(--primary-color); font-weight:600;">Login
+                        disini</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function register() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const role = document.getElementById('role-select').value;
+
+            if (!username || !password) {
+                alert("Harap isi username dan password!");
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:8083/api.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'register',
+                        username: username,
+                        password: password,
+                        role: role
+                    })
+                });
+
+                const result = await response.json();
+                alert(result.message);
+
+                if (result.status === 'success') {
+                    window.location.href = 'login.html';
+                }
+            } catch (error) {
+                alert("Gagal menghubungi server.");
+            }
+        }
+    </script>
+</body>
+
+</html>

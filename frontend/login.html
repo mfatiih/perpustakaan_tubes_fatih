@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Perpustakaan Fatih</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+
+<body>
+
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="auth-header">
+                <h1><i class="fas fa-book-open"></i></h1>
+                <h2>Selamat Datang</h2>
+                <p>Silakan login untuk melanjutkan</p>
+            </div>
+
+            <div class="form-group">
+                <label>Username</label>
+                <div style="position:relative;">
+                    <input type="text" id="username" placeholder="Masukkan username">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" id="password" placeholder="Masukkan password">
+            </div>
+
+            <div class="form-group">
+                <label>Masuk Sebagai</label>
+                <select id="role-select"
+                    style="width:100%; padding:10px; margin-top:5px; border:1px solid #ddd; border-radius:4px;">
+                    <option value="member">Anggota Perpustakaan</option>
+                    <option value="admin">Admin</option>
+                </select>
+            </div>
+
+            <button onclick="login()" class="btn btn-primary" style="width:100%;">Masuk</button>
+
+            <div style="text-align:center; margin-top:1.5rem;">
+                <p>Belum punya akun? <a href="register.html" style="color:var(--primary-color); font-weight:600;">Daftar
+                        disini</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function login() {
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            const selectedRole = document.getElementById('role-select').value;
+
+            if (!username || !password) {
+                alert("Harap isi username dan password!");
+                return;
+            }
+
+            try {
+                const response = await fetch('http://localhost:8083/api.php', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        action: 'login',
+                        username: username,
+                        password: password
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.status === 'success') {
+                    // Validasi Role Pilihan User vs Role Asli Database
+                    if (result.role !== selectedRole) {
+                        alert(`Gagal! Akun ini terdaftar sebagai ${result.role}, bukan ${selectedRole}.`);
+                        return;
+                    }
+
+                    localStorage.setItem('token', result.token);
+                    localStorage.setItem('username', result.username);
+                    localStorage.setItem('role', result.role);
+
+                    if (result.role === 'admin') {
+                        window.location.href = 'admin.html';
+                    } else {
+                        window.location.href = 'index.html';
+                    }
+                } else {
+                    alert(result.message);
+                }
+            } catch (error) {
+                alert("Gagal menghubungi server.");
+            }
+        }
+    </script>
+</body>
+
+</html>
